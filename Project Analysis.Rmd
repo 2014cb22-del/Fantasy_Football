@@ -1,0 +1,93 @@
+---
+title: "Project Work"
+output: pdf_document
+date: "2023-11-23"
+---
+\includegraphics{/Users/kristavaranyak/Downloads/normaldist.jpeg}
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(corrplot)
+library(Hmisc)
+library(car)
+library(olsrr)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for authoring HTML, PDF, and MS Word documents. For more details on using R Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes both content as well as the output of any embedded R code chunks within the document. You can embed an R code chunk like this:
+
+```{r, echo=FALSE, warning=FALSE,results=FALSE}
+qbdata<-read.csv("QBFINAL.csv")
+
+```
+
+
+
+```{r, echo=TRUE}
+boxplot(FPPG~Stage,qbdata, ylab="Fantasy Points Per Game")
+boxplot(FPPG~FirstRd,qbdata, ylab="Fantasy Points Per Game")
+# for multicollinearity
+qbdata1<-lm(FPPG~.-FirstRd-Starter-Stage-CollegeConf-Player,data=qbdata)
+summary(qbdata1)
+# for multicollinearity
+qbvif<-round(vif(qbdata1),3)
+qbvif
+# for multicollinearity
+mean(qbvif)
+
+
+#stepwise regression to determine significant quantitative vars
+ols_step_both_p(qbdata1,pent=0.05,prem=0.05)
+#qualitative variables added
+qbdata2<-lm(FPPG~QBRATE+PATTGM+RATTPGM+FirstRd+Starter,data=qbdata)
+summary(qbdata2)
+#final model
+qbdata3<-lm(FPPG~QBRATE+I(QBRATE^2)+PATTGM+RATTPGM+Starter,data=qbdata)
+summary(qbdata3)
+
+```
+```{r, echo=TRUE}
+#more multicollinearty
+qb<-round(cor(qbdata[,-c(1,2,4,5,6,11)]),4)
+qb
+corrplot(qb)
+```
+
+
+
+```{r}
+#Assumptions
+residualPlots(qbdata3,tests=F)
+
+plot(qbdata3, which=c(1,2))
+
+hist(residuals(qbdata3))
+```
+
+```{r}
+#Assumptions
+plot(qbdata3,which=4)
+influencePlot(qbdata3,fill=F)
+
+```
+
+```{r}
+boxCox(qbdata3)
+
+qbdata4<-lm(sqrt(FPPG)~QBRATE+PATTGM+RATTPGM+Starter,data=qbdata)
+summary(qbdata4)
+
+residualPlots(qbdata4,tests=F)
+
+plot(qbdata4, which=c(1,2))
+
+hist(residuals(qbdata4))
+
+plot(qbdata4,which=4)
+influencePlot(qbdata4,fill=F)
+
+```
+
+
